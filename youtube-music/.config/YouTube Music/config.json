@@ -198,7 +198,10 @@
 	},
 	"__internal__": {
 		"migrations": {
-			"version": "3.12.0"
+			"version": "3.12.1",
+			"completedRanges": [
+				">=3.12.1"
+			]
 		}
 	}
 }

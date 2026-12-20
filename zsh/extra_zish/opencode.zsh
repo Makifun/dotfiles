@@ -52,6 +52,7 @@ opencode() {
         $HOME/.ssh/claude
         $HOME/.ssh/claude.pub
         $HOME/.ssh/known_hosts
+        $HOME/.secrets/llama-server-api-key
     )
 
     # Paths explicitly denied (masked with an empty tmpfs)
