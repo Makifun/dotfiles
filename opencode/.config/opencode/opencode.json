@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "llama-server/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ4_XS",
+  "providers": {
+    "llama-server": {
+      "name": "llama-server",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:3000/v1",
+        "apiKey": "{file:~/.secrets/llama-server-api-key}"
+      },
+      "models": {
+        "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF": {
+          "name": "Remote llama-server"
+        }
+      }
+    }
+  }
+}

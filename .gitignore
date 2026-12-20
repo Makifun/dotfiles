@@ -24,3 +24,6 @@ zsh/extra_zish/*appleshit.zsh
 !/claude/.claude/settings.json
 !/claude/.claude/CLAUDE.md
 !/claude/.claude/statusline/
+
+# opencode
+/opencode/.config/opencode/service.json
