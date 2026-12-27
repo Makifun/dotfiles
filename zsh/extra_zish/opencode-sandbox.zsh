@@ -6,6 +6,7 @@
 #   - Network: fully open (no restrictions)
 #   - Filesystem: project dir + explicit config paths only
 #   - Environment: cleared; only an explicit allowlist is passed in
+#   - Data/state/cache are isolated per project and the server is private
 #   - Everything else: invisible or read-only
 #
 # Usage:
@@ -30,10 +31,26 @@ opencode-sandbox() {
         project_dir=$PWD
     fi
 
-    # Paths opencode gets read-write access to (config, sessions, cache)
+    # Stable per-project key for isolated opencode data, state, and cache.
+    local project_key=$(print -rn -- "$project_dir" | sha256sum | cut -c1-16)
+    local sandbox_root=$HOME/.local/share/opencode-sandbox/$project_key
+    local sandbox_data=$sandbox_root/data
+    local sandbox_state=$sandbox_root/state
+    local sandbox_cache=$sandbox_root/cache
+
+    # Paths opencode gets read-write access to (project and shared config)
     local -a rw_paths=(
         $project_dir
         $HOME/.config/opencode
+    )
+
+    # Per-project source/target pairs mounted over the default opencode dirs.
+    local -a rw_bind_src=(
+        $sandbox_data
+        $sandbox_state
+        $sandbox_cache
+    )
+    local -a rw_bind_dst=(
         $HOME/.local/share/opencode
         $HOME/.local/state/opencode
         $HOME/.cache/opencode
@@ -87,9 +104,14 @@ opencode-sandbox() {
 
     # State dirs must exist on the host. Otherwise the bind is skipped and
     # opencode writes into the throwaway tmpfs home.
-    for p in ${rw_paths[2,-1]}; do
+    for p in ${rw_paths[2,-1]} $sandbox_data $sandbox_state $sandbox_cache; do
         [[ -e $p ]] || mkdir -p -- $p
     done
+
+    # Seed each new project cache with the shared PTY helper if present.
+    if [[ ! -e $sandbox_cache/bin && -d $HOME/.cache/opencode ]]; then
+        cp -a -- $HOME/.cache/opencode/. $sandbox_cache/ 2>/dev/null || true
+    fi
 
     # ── Secrets ───────────────────────────────────────────────────
     # These are fed to bwrap over a file descriptor (--args), NOT on the
@@ -166,6 +188,12 @@ opencode-sandbox() {
         [[ -e $p && $p == $HOME/* ]] && args+=(--bind $p $p)
     done
 
+    # Per-project opencode data, state, and cache on top of tmpfs home
+    local -i i
+    for (( i = 1; i <= $#rw_bind_src; i++ )); do
+        args+=(--bind $rw_bind_src[i] $rw_bind_dst[i])
+    done
+
     # SSH config copy (after the tmpfs home, or it would be wiped)
     [[ -n $ssh_cfg_src ]] && args+=(--perms 0600 --ro-bind-data 4 $HOME/.ssh/config)
 
@@ -210,7 +238,7 @@ opencode-sandbox() {
         Network     "open (no restrictions)"           yellow
         Env         "cleared (allowlist only)"         ''
         /tmp        "private tmpfs"                    ''
-        Write       "project, opencode config/state"   ''
+        Write       "project, config, per-project state" ''
         Read        "system, gh, git, ssh (git key)"   ''
         GitHub      $gh_state                          ''
         Kube        $kube_state                        ''
@@ -239,9 +267,9 @@ opencode-sandbox() {
     if (( $#secret_args )); then
         # --args 3 reads NUL-separated extra args from fd 3. It comes after
         # --clearenv (inside $args), so the secret --setenv isn't wiped.
-        bwrap $args --args 3 $oc_bin "$@" \
+        bwrap $args --args 3 $oc_bin --standalone "$@" \
             3< <(print -rN -- $secret_args) 4< ${ssh_cfg_src:-/dev/null}
     else
-        bwrap $args $oc_bin "$@" 4< ${ssh_cfg_src:-/dev/null}
+        bwrap $args $oc_bin --standalone "$@" 4< ${ssh_cfg_src:-/dev/null}
     fi
 }
