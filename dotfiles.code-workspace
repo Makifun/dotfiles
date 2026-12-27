@@ -26,12 +26,12 @@
         "version": "2.0.0",
         "tasks": [
             {
-                "label": "claude",
+                "label": "opencode-sandbox",
                 "type": "process",
                 "command": "zsh",
                 "args": [
                     "-ic",
-                    "claude"
+                    "opencode-sandbox"
                 ],
                 "options": {
                     "cwd": "${workspaceFolder:dotfiles}"
@@ -76,7 +76,7 @@
             {
                 "label": "Open All Terminals",
                 "dependsOn": [
-                    "claude",
+                    "opencode-sandbox",
                     "zsh"
                 ],
                 "dependsOrder": "parallel",

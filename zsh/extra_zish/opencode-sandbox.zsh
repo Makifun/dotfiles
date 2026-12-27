@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 
-# opencode.zsh — External bubblewrap jail for opencode (zsh function)
+# opencode-sandbox.zsh — External bubblewrap jail for opencode (zsh function)
 #
 # Same policy as claude.zsh:
 #   - Network: fully open (no restrictions)
@@ -9,11 +9,11 @@
 #   - Everything else: invisible or read-only
 #
 # Usage:
-#   opencode                                          # current dir
-#   opencode /path/to/project                         # specific project
-#   opencode /path/to/project run "do thing"          # pass args to opencode
+#   opencode-sandbox                                          # current dir
+#   opencode-sandbox /path/to/project                         # specific project
+#   opencode-sandbox /path/to/project run "do thing"          # pass args to opencode
 
-opencode() {
+opencode-sandbox() {
     # Local option scope: nothing here leaks into your interactive shell.
     emulate -L zsh
     setopt err_return pipe_fail
